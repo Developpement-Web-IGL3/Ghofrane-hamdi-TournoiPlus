@@ -1,0 +1,37 @@
+<div class="role-space referee-space">
+  <section class="role-section" aria-labelledby="referee-title">
+    <div class="tournament-heading">
+      <div>
+        <p class="dashboard-eyebrow">ESPACE ARBITRE</p>
+        <h2 id="referee-title">Mes désignations</h2>
+        <p>Les matchs qui vous sont attribués apparaissent ici.</p>
+      </div>
+      <button class="secondary-action" type="button" (click)="refresh()" [disabled]="loading()">Actualiser</button>
+    </div>
+
+    @if (error()) {
+      <p class="tournament-error" role="alert">{{ error() }}</p>
+    }
+
+    @if (matches().length) {
+      <div class="match-list">
+        @for (match of matches(); track match.id) {
+          <article class="match-card">
+            <div class="match-heading">
+              <span class="match-status">{{ getMatchStatus(match) }}</span>
+              <span>{{ formatDateTime(match.startAt) }} · {{ match.location }}</span>
+            </div>
+            <h3 class="referee-tournament-name">{{ match.tournamentName }}</h3>
+            <div class="player-match-result">
+              <span>{{ match.homeTeamName }}</span>
+              <strong>{{ getScore(match) }}</strong>
+              <span>{{ match.awayTeamName }}</span>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <p class="small-empty">Aucun match ne vous est attribué pour le moment.</p>
+    }
+  </section>
+</div>
