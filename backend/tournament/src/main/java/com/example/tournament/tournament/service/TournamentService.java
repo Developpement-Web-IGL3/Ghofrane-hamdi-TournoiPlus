@@ -23,6 +23,10 @@ public class TournamentService {
         return repository.findAll();
     }
 
+    public List<TournamentEntity> findMine(String ownerEmail) {
+    return repository.findByOwnerEmailIgnoreCase(ownerEmail);
+   }
+
     public TournamentEntity findById(UUID id) {
         return repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Tournoi introuvable"));
