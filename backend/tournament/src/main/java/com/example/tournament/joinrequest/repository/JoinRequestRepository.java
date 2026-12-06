@@ -9,7 +9,13 @@ import java.util.UUID;
 public interface JoinRequestRepository
         extends JpaRepository<JoinRequest, UUID> {
 
-    List<JoinRequest> findByTournament_Id(UUID tournamentId);
+    List<JoinRequest> findByPlayerEmailIgnoreCase(String playerEmail);
 
-    boolean existsByTeam_IdAndTournament_Id(UUID teamId, UUID tournamentId);
+    List<JoinRequest> findByTeam_Tournament_Id(UUID tournamentId);
+
+    boolean existsByTeam_IdAndPlayerEmailIgnoreCaseAndStatusIn(
+            UUID teamId,
+            String playerEmail,
+            List<String> statuses
+    );
 }

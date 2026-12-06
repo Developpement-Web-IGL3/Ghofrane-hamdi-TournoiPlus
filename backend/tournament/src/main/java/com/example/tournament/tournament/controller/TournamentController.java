@@ -1,10 +1,14 @@
 package com.example.tournament.tournament.controller;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -32,7 +36,7 @@ public class TournamentController {
     @SecurityRequirement(name = "bearerAuth")
     public List<TournamentEntity> getMyTournaments(Authentication authentication) {
         return service.findMine(authentication.getName());
-}
+    }
 
     @PostMapping
     @SecurityRequirement(name = "bearerAuth")
@@ -48,5 +52,24 @@ public class TournamentController {
         }
 
         return service.save(tournament);
+    }
+
+    @PutMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
+    public TournamentEntity updateTournament(
+            @PathVariable UUID id,
+            @RequestBody TournamentEntity changes,
+            Authentication authentication
+    ) {
+        return service.update(id, changes, authentication.getName());
+    }
+
+    @DeleteMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
+    public void deleteTournament(
+            @PathVariable UUID id,
+            Authentication authentication
+    ) {
+        service.delete(id, authentication.getName());
     }
 }

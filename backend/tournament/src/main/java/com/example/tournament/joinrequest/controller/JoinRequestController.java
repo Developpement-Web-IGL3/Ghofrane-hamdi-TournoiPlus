@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/join-requests")
+@RequestMapping("/api")
 @SecurityRequirement(name = "bearerAuth")
 public class JoinRequestController {
 
@@ -20,19 +20,12 @@ public class JoinRequestController {
         this.joinRequestService = joinRequestService;
     }
 
-    @PostMapping
-    public JoinRequest createRequest(
-            @RequestBody CreateJoinRequestRequest request,
-            Authentication authentication
-    ) {
-        return joinRequestService.createRequest(
-                request.teamId(),
-                request.tournamentId(),
-                authentication.getName()
-        );
+    @GetMapping("/join-requests/mine")
+    public List<JoinRequest> getMyRequests(Authentication authentication) {
+        return joinRequestService.findMine(authentication.getName());
     }
 
-    @GetMapping("/tournament/{tournamentId}")
+    @GetMapping("/tournaments/{tournamentId}/join-requests")
     public List<JoinRequest> getRequestsForTournament(
             @PathVariable UUID tournamentId,
             Authentication authentication
@@ -43,6 +36,31 @@ public class JoinRequestController {
         );
     }
 
-    public record CreateJoinRequestRequest(UUID teamId, UUID tournamentId) {
+    @PostMapping("/teams/{teamId}/join-requests")
+    public JoinRequest createRequest(
+            @PathVariable UUID teamId,
+            Authentication authentication
+    ) {
+        return joinRequestService.createRequest(
+                teamId,
+                authentication.getName()
+        );
+    }
+
+    @PatchMapping("/join-requests/{requestId}")
+    public JoinRequest reviewRequest(
+            @PathVariable UUID requestId,
+            @RequestBody ReviewRequestBody request,
+            Authentication authentication
+    ) {
+        return joinRequestService.reviewRequest(
+                requestId,
+                request.status(),
+                request.reason(),
+                authentication.getName()
+        );
+    }
+
+    public record ReviewRequestBody(String status, String reason) {
     }
 }

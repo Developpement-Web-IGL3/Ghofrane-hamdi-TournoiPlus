@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -32,37 +33,44 @@ public class JoinRequestService {
     }
 
     @Transactional
-    public JoinRequest createRequest(
-            UUID teamId,
-            UUID tournamentId,
-            String requesterEmail
-    ) {
+    public JoinRequest createRequest(UUID teamId, String playerEmail) {
+        String email = playerEmail.trim().toLowerCase(Locale.ROOT);
+
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Équipe introuvable"));
 
-        if (team.getCreatedBy() == null
-                || !team.getCreatedBy().getEmail().equalsIgnoreCase(requesterEmail)) {
+        if (team.getCreatedBy() != null
+                && team.getCreatedBy().getEmail().equalsIgnoreCase(email)) {
             throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Seul le créateur de l’équipe peut envoyer cette demande");
+                    HttpStatus.BAD_REQUEST,
+                    "Le créateur ne peut pas demander à rejoindre sa propre équipe");
         }
 
-        TournamentEntity tournament = tournamentRepository.findById(tournamentId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Tournoi introuvable"));
+        if (team.getMemberEmails().size() >= team.getCapacity()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Cette équipe est complète");
+        }
 
-        if (requestRepository.existsByTeam_IdAndTournament_Id(teamId, tournamentId)) {
+        if (requestRepository.existsByTeam_IdAndPlayerEmailIgnoreCaseAndStatusIn(
+                teamId, email, List.of("PENDING", "APPROVED"))) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Cette équipe a déjà demandé à rejoindre ce tournoi");
+                    "Une demande active existe déjà pour cette équipe");
         }
 
         JoinRequest request = new JoinRequest();
         request.setTeam(team);
-        request.setTournament(tournament);
+        request.setPlayerEmail(email);
+        request.setStatus("PENDING");
+        request.setReason("");
 
         return requestRepository.save(request);
+    }
+
+    @Transactional(readOnly = true)
+    public List<JoinRequest> findMine(String playerEmail) {
+        return requestRepository.findByPlayerEmailIgnoreCase(playerEmail);
     }
 
     @Transactional(readOnly = true)
@@ -74,16 +82,63 @@ public class JoinRequestService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Tournoi introuvable"));
 
-        if (!tournament.getOwnerEmail().equalsIgnoreCase(organizerEmail)) {
+        verifyOrganizer(tournament, organizerEmail);
+
+        return requestRepository.findByTeam_Tournament_Id(tournamentId);
+    }
+
+    @Transactional
+    public JoinRequest reviewRequest(
+            UUID requestId,
+            String status,
+            String reason,
+            String organizerEmail
+    ) {
+        JoinRequest request = requestRepository.findById(requestId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Demande introuvable"));
+
+        TournamentEntity tournament = request.getTeam().getTournament();
+        verifyOrganizer(tournament, organizerEmail);
+
+        String normalizedStatus = status == null
+                ? ""
+                : status.trim().toUpperCase(Locale.ROOT);
+
+        if (!normalizedStatus.equals("APPROVED")
+                && !normalizedStatus.equals("REJECTED")) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Le statut doit être APPROVED ou REJECTED");
+        }
+
+        if (normalizedStatus.equals("APPROVED")) {
+            Team team = request.getTeam();
+
+            if (team.getMemberEmails().size() >= team.getCapacity()) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT, "Cette équipe est complète");
+            }
+
+            team.getMemberEmails().add(request.getPlayerEmail());
+            teamRepository.save(team);
+        }
+
+        request.setStatus(normalizedStatus);
+        request.setReason(reason == null ? "" : reason.trim());
+
+        return requestRepository.save(request);
+    }
+
+    private void verifyOrganizer(
+            TournamentEntity tournament,
+            String organizerEmail
+    ) {
+        if (tournament.getOwnerEmail() == null
+                || !tournament.getOwnerEmail().equalsIgnoreCase(organizerEmail)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Tu n’es pas l’organisateur de ce tournoi");
         }
-
-        return requestRepository.findByTournament_Id(tournamentId);
-    }
-
-    public List<JoinRequest> findAll() {
-        return requestRepository.findAll();
     }
 }
