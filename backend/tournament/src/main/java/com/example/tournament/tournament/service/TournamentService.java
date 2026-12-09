@@ -9,6 +9,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.example.tournament.tournament.entity.TournamentEntity;
 import com.example.tournament.tournament.repository.TournamentRepository;
+import com.example.tournament.team.repository.TeamRepository;
+import com.example.tournament.joinrequest.repository.JoinRequestRepository;
+import com.example.tournament.match.repository.MatchRepository;
+import com.example.tournament.follow.repository.FollowRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityNotFoundException;
 
@@ -16,9 +21,19 @@ import jakarta.persistence.EntityNotFoundException;
 public class TournamentService {
 
     private final TournamentRepository repository;
+    private final TeamRepository teams;
+    private final JoinRequestRepository joinRequests;
+    private final MatchRepository matches;
+    private final FollowRepository follows;
 
-    public TournamentService(TournamentRepository repository) {
+    public TournamentService(TournamentRepository repository, TeamRepository teams,
+                             JoinRequestRepository joinRequests, MatchRepository matches,
+                             FollowRepository follows) {
         this.repository = repository;
+        this.teams = teams;
+        this.joinRequests = joinRequests;
+        this.matches = matches;
+        this.follows = follows;
     }
 
     public List<TournamentEntity> findAll() {
@@ -77,6 +92,7 @@ public class TournamentService {
         return repository.save(tournament);
     }
 
+    @Transactional
     public void delete(UUID id, String organizerEmail) {
         TournamentEntity tournament = repository.findById(id)
                 .orElseThrow(() ->
@@ -89,6 +105,10 @@ public class TournamentService {
                     "Tu ne peux supprimer que tes propres tournois");
         }
 
+        joinRequests.deleteAll(joinRequests.findByTeam_Tournament_Id(id));
+        matches.deleteAll(matches.findByTournament_IdOrderByStartAtAsc(id));
+        follows.deleteAll(follows.findByTournament_Id(id));
+        teams.deleteAll(teams.findByTournament_Id(id));
         repository.delete(tournament);
     }
 }

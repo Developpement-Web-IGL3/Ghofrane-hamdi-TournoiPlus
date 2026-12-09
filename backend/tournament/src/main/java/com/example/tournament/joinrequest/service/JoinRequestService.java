@@ -41,12 +41,14 @@ public class JoinRequestService {
                         HttpStatus.NOT_FOUND, "Équipe introuvable"));
 
         if (team.getCreatedBy() != null
+                && team.getCreatedBy().getEmail() != null
                 && team.getCreatedBy().getEmail().equalsIgnoreCase(email)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Le créateur ne peut pas demander à rejoindre sa propre équipe");
         }
 
+        ensureMemberCollection(team);
         if (team.getMemberEmails().size() >= team.getCapacity()) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Cette équipe est complète");
@@ -114,6 +116,7 @@ public class JoinRequestService {
 
         if (normalizedStatus.equals("APPROVED")) {
             Team team = request.getTeam();
+            ensureMemberCollection(team);
 
             if (team.getMemberEmails().size() >= team.getCapacity()) {
                 throw new ResponseStatusException(
@@ -139,6 +142,16 @@ public class JoinRequestService {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Tu n’es pas l’organisateur de ce tournoi");
+        }
+    }
+
+    /**
+     * Keeps requests compatible with teams loaded from older database rows
+     * where the element collection may be null.
+     */
+    private void ensureMemberCollection(Team team) {
+        if (team.getMemberEmails() == null) {
+            team.setMemberEmails(new java.util.LinkedHashSet<>());
         }
     }
 }

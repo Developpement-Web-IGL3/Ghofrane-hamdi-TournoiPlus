@@ -21,6 +21,21 @@ public class MatchController {
         this.matchService = matchService;
     }
 
+    @GetMapping("/matches")
+    public List<MatchEntity> getAllMatches() {
+        return matchService.findAllPublic();
+    }
+
+    @GetMapping("/matches/mine")
+    public List<MatchEntity> getMyMatches(Authentication authentication) {
+        return matchService.findMine(authentication.getName());
+    }
+
+    @GetMapping("/matches/assigned")
+    public List<MatchEntity> getAssignedMatches(Authentication authentication) {
+        return matchService.findAssigned(authentication.getName());
+    }
+
     @GetMapping("/tournaments/{tournamentId}/matches")
     public List<MatchEntity> getTournamentMatches(
             @PathVariable UUID tournamentId,
@@ -76,6 +91,34 @@ public class MatchController {
         matchService.deleteMatch(matchId, authentication.getName());
     }
 
+    @PatchMapping("/matches/{matchId}/score")
+    public MatchEntity updateScore(
+            @PathVariable UUID matchId,
+            @RequestBody ScoreRequest request,
+            Authentication authentication
+    ) {
+        return matchService.updateScore(
+                matchId,
+                request.homeScore(),
+                request.awayScore(),
+                authentication.getName()
+        );
+    }
+
+    @PatchMapping("/matches/{matchId}/player-points")
+    public MatchEntity updatePlayerPoints(
+            @PathVariable UUID matchId,
+            @RequestBody PlayerPointsRequest request,
+            Authentication authentication
+    ) {
+        return matchService.updatePlayerPoints(
+                matchId,
+                request.playerEmail(),
+                request.points(),
+                authentication.getName()
+        );
+    }
+
     public record MatchRequest(
             UUID homeTeamId,
             UUID awayTeamId,
@@ -84,5 +127,11 @@ public class MatchController {
             String location,
             String refereeEmail
     ) {
+    }
+
+    public record ScoreRequest(Integer homeScore, Integer awayScore) {
+    }
+
+    public record PlayerPointsRequest(String playerEmail, Integer points) {
     }
 }

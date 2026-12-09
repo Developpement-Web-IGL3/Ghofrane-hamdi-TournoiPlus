@@ -84,6 +84,7 @@ public class SecurityConfig {
                                 "/webjars/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/tournaments").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/matches").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/tournaments").hasRole("ORGANISATEUR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 ->

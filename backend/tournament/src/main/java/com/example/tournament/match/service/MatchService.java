@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -41,6 +42,30 @@ public class MatchService {
     public List<MatchEntity> findByTournament(UUID tournamentId, String organizerEmail) {
         findOwnedTournament(tournamentId, organizerEmail);
         return matchRepository.findByTournament_IdOrderByStartAtAsc(tournamentId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatchEntity> findAllPublic() {
+        return matchRepository.findAll().stream()
+                .sorted(java.util.Comparator.comparing(MatchEntity::getStartAt))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatchEntity> findMine(String playerEmail) {
+        String email = playerEmail.trim().toLowerCase(Locale.ROOT);
+        return matchRepository.findAll().stream()
+                .filter(match -> match.getHomeTeam().getMemberEmails().stream()
+                        .anyMatch(email::equalsIgnoreCase)
+                        || match.getAwayTeam().getMemberEmails().stream()
+                        .anyMatch(email::equalsIgnoreCase))
+                .sorted(java.util.Comparator.comparing(MatchEntity::getStartAt))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatchEntity> findAssigned(String refereeEmail) {
+        return matchRepository.findByReferee_EmailIgnoreCaseOrderByStartAtAsc(refereeEmail);
     }
 
     @Transactional
@@ -105,6 +130,84 @@ public class MatchService {
         MatchEntity match = findMatch(matchId);
         findOwnedTournament(match.getTournamentId(), organizerEmail);
         matchRepository.delete(match);
+    }
+
+    @Transactional
+    public MatchEntity updateScore(
+            UUID matchId,
+            Integer homeScore,
+            Integer awayScore,
+            String userEmail
+    ) {
+        MatchEntity match = findMatch(matchId);
+        verifyMatchManager(match, userEmail);
+
+        if ((homeScore != null && homeScore < 0)
+                || (awayScore != null && awayScore < 0)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Les scores doivent être positifs ou nuls");
+        }
+
+        match.setHomeScore(homeScore);
+        match.setAwayScore(awayScore);
+        return matchRepository.save(match);
+    }
+
+    @Transactional
+    public MatchEntity updatePlayerPoints(
+            UUID matchId,
+            String playerEmail,
+            Integer points,
+            String userEmail
+    ) {
+        MatchEntity match = findMatch(matchId);
+        verifyMatchManager(match, userEmail);
+
+        if (playerEmail == null || playerEmail.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "L'adresse e-mail du joueur est obligatoire");
+        }
+
+        if (points != null && points < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Les points doivent être positifs ou nuls");
+        }
+
+        String normalizedEmail = playerEmail.trim().toLowerCase(Locale.ROOT);
+        boolean playerInMatch = match.getHomeTeam().getMemberEmails().stream()
+                .anyMatch(normalizedEmail::equalsIgnoreCase)
+                || match.getAwayTeam().getMemberEmails().stream()
+                .anyMatch(normalizedEmail::equalsIgnoreCase);
+
+        if (!playerInMatch) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Ce joueur ne fait pas partie des équipes du match");
+        }
+
+        if (points == null) {
+            match.getPlayerPoints().remove(normalizedEmail);
+        } else {
+            match.getPlayerPoints().put(normalizedEmail, points);
+        }
+
+        return matchRepository.save(match);
+    }
+
+    private void verifyMatchManager(MatchEntity match, String userEmail) {
+        boolean isOrganizer = match.getOwnerEmail() != null
+                && match.getOwnerEmail().equalsIgnoreCase(userEmail);
+        boolean isAssignedReferee = match.getRefereeEmail() != null
+                && match.getRefereeEmail().equalsIgnoreCase(userEmail);
+
+        if (!isOrganizer && !isAssignedReferee) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Seul l'organisateur ou l'arbitre désigné peut gérer ce match");
+        }
     }
 
     private void updateMatchFields(

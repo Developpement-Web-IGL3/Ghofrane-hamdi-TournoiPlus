@@ -13,4 +13,5 @@ public interface TeamRepository extends JpaRepository<Team, UUID> {
     List<Team> findByTournament_Id(UUID tournamentId);
 
     List<Team> findByCreatedBy_EmailIgnoreCase(String email);
+
 }

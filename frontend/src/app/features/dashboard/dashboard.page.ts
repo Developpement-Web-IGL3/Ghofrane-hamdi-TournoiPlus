@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { ROLE_LABELS, UserRole } from '../../shared/models';
@@ -11,7 +11,7 @@ import { SpectatorSpace } from './spaces/spectator/spectator-space.component';
 @Component({
   selector: 'app-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [OrganizerSpace, PlayerSpace, RefereeSpace, SpectatorSpace, RouterLink],
+  imports: [OrganizerSpace, PlayerSpace, RefereeSpace, SpectatorSpace],
   templateUrl: './dashboard.page.html',
 })
 export class DashboardPage {
