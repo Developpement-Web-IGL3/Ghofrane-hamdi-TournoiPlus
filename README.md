@@ -6,10 +6,14 @@ Tournoi Plus est une application de gestion de tournois sportifs. Elle permet au
 
 ```text
 tournoi-plus/
-├── backend/       API Spring Boot et accès PostgreSQL
-├── frontend/      Application Angular
-├── compose.yaml   PostgreSQL et backend Docker
-└── SKILLS_USED.md Skills Codex utilisés pendant le développement
+├── README.md
+├── docker-compose.yml
+├── .env.example
+├── frontend/      Application Angular et Dockerfile
+├── backend/       API Spring Boot et Dockerfile
+├── docs/          Documentation technique et contrat API
+├── rapport/       Rapport et annexes
+└── presentation/  Supports de présentation
 ```
 
 ## Technologies
@@ -30,6 +34,7 @@ tournoi-plus/
 Depuis la racine du projet :
 
 ```powershell
+Copy-Item .env.example .env
 docker compose up --build
 ```
 
@@ -89,7 +94,7 @@ cd backend
 - planification des matchs et saisie des scores ;
 - suivi des tournois et des résultats publics.
 
-Le contrat détaillé des endpoints est disponible dans [frontend/API_CONTRACT.md](frontend/API_CONTRACT.md).
+Le contrat détaillé des endpoints est disponible dans [docs/API_CONTRACT.md](docs/API_CONTRACT.md).
 
 ## Correction importante
 
@@ -97,6 +102,9 @@ Les demandes d’adhésion renseignent maintenant le tournoi associé dans l’e
 
 ## Documentation complémentaire
 
-- [Skills utilisés](SKILLS_USED.md)
+- [Skills utilisés](docs/SKILLS_USED.md)
+- [Documentation du dossier docs](docs/README.md)
+- [Rapport](rapport/README.md)
+- [Présentation](presentation/README.md)
 - [Documentation frontend](frontend/README.md)
 - [Documentation backend](backend/HELP.md)

@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tournament-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tournament_db}
+      POSTGRES_USER: ${POSTGRES_USER:-tournament_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tournament_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: ./backend
+    container_name: tournament-api
+    ports:
+      - "${API_PORT:-8080}:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-tournament_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-tournament_user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-tournament_dev_password}
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-key-please-change-123456}
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:
