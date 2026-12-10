@@ -19,11 +19,6 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="11" width="7" height="10" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
         Mon espace
       </a>
-            {
-        "name": "Organisateur Test",
-        "email": "organisateur@test.com",
-        "role": "ORGANISATEUR"
-      }
     </nav>
 
     <div class="sidebar-bottom">
@@ -34,7 +29,7 @@
           <small>{{ currentUser ? roleLabel(currentUser.role) : 'Compte' }}</small>
         </span>
       </div>
-      <button class="logout-button" type="button" (click)="logout()">
+      <button class="logout-button" type="button" (click)="logout()" aria-label="Se déconnecter">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
         Se déconnecter
       </button>
@@ -48,10 +43,10 @@
     </header>
 
     <div class="dashboard-content">
-      <section class="welcome-header">
+      <section class="welcome-header" aria-labelledby="dashboard-title">
         <div>
           <p class="dashboard-eyebrow">VOTRE ESPACE SPORTIF</p>
-          <h1>Bonjour, {{ firstName }}<span class="welcome-dot">.</span></h1>
+          <h1 id="dashboard-title">Bonjour, {{ firstName }}<span class="welcome-dot">.</span></h1>
           <p class="welcome-copy">Un espace dédié à votre rôle et à vos activités sportives.</p>
         </div>
         <div class="date-card">
@@ -71,8 +66,8 @@
       } @else if (currentUser?.role === 'arbitre') {
         <app-referee-space />
       } @else {
-        <section class="empty-state">
-          <h2>Espace indisponible</h2>
+        <section class="empty-state" aria-labelledby="empty-state-title">
+          <h2 id="empty-state-title">Espace indisponible</h2>
           <p class="empty-description">Ce compte n’a pas de rôle actif. Déconnectez-vous puis reconnectez-vous.</p>
         </section>
       }

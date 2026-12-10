@@ -21,46 +21,67 @@ public class JoinRequestController {
     }
 
     @GetMapping("/join-requests/mine")
-    public List<JoinRequest> getMyRequests(Authentication authentication) {
-        return joinRequestService.findMine(authentication.getName());
+    public List<JoinRequestResponse> getMyRequests(Authentication authentication) {
+        return joinRequestService.findMine(authentication.getName()).stream()
+                .map(JoinRequestResponse::from)
+                .toList();
     }
 
     @GetMapping("/tournaments/{tournamentId}/join-requests")
-    public List<JoinRequest> getRequestsForTournament(
+    public List<JoinRequestResponse> getRequestsForTournament(
             @PathVariable UUID tournamentId,
             Authentication authentication
     ) {
-        return joinRequestService.findForTournament(
-                tournamentId,
-                authentication.getName()
-        );
+        return joinRequestService.findForTournament(tournamentId, authentication.getName()).stream()
+                .map(JoinRequestResponse::from)
+                .toList();
     }
 
     @PostMapping("/teams/{teamId}/join-requests")
-    public JoinRequest createRequest(
+    public JoinRequestResponse createRequest(
             @PathVariable UUID teamId,
             Authentication authentication
     ) {
-        return joinRequestService.createRequest(
+        return JoinRequestResponse.from(joinRequestService.createRequest(
                 teamId,
                 authentication.getName()
-        );
+        ));
     }
 
     @PatchMapping("/join-requests/{requestId}")
-    public JoinRequest reviewRequest(
+    public JoinRequestResponse reviewRequest(
             @PathVariable UUID requestId,
             @RequestBody ReviewRequestBody request,
             Authentication authentication
     ) {
-        return joinRequestService.reviewRequest(
+        return JoinRequestResponse.from(joinRequestService.reviewRequest(
                 requestId,
                 request.status(),
                 request.reason(),
                 authentication.getName()
-        );
+        ));
     }
 
     public record ReviewRequestBody(String status, String reason) {
+    }
+
+    public record JoinRequestResponse(
+            UUID id,
+            UUID teamId,
+            String teamName,
+            String playerEmail,
+            String status,
+            String reason
+    ) {
+        static JoinRequestResponse from(JoinRequest request) {
+            return new JoinRequestResponse(
+                    request.getId(),
+                    request.getTeamId(),
+                    request.getTeamName(),
+                    request.getPlayerEmail(),
+                    request.getStatus(),
+                    request.getReason()
+            );
+        }
     }
 }

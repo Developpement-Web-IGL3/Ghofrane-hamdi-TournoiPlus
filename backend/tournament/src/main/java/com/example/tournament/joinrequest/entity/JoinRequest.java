@@ -1,6 +1,7 @@
 package com.example.tournament.joinrequest.entity;
 
 import com.example.tournament.team.Team;
+import com.example.tournament.tournament.entity.TournamentEntity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
@@ -19,6 +20,11 @@ public class JoinRequest {
     @JoinColumn(name = "team_id", nullable = false)
     @JsonIgnore
     private Team team;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "tournament_id", nullable = false)
+    @JsonIgnore
+    private TournamentEntity tournament;
 
     @Column(name = "player_email", nullable = false)
     private String playerEmail;
@@ -53,6 +59,14 @@ public class JoinRequest {
 
     public void setTeam(Team team) {
         this.team = team;
+    }
+
+    public TournamentEntity getTournament() {
+        return tournament;
+    }
+
+    public void setTournament(TournamentEntity tournament) {
+        this.tournament = tournament;
     }
 
     public UUID getTeamId() {

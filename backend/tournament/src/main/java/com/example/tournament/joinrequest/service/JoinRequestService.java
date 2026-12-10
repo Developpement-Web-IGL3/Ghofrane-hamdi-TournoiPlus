@@ -63,6 +63,7 @@ public class JoinRequestService {
 
         JoinRequest request = new JoinRequest();
         request.setTeam(team);
+        request.setTournament(team.getTournament());
         request.setPlayerEmail(email);
         request.setStatus("PENDING");
         request.setReason("");
